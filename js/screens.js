@@ -19,7 +19,7 @@
     { id: 'ueben',    icon: '🔁', title: 'Üben',              sub: 'Thema wählen' },
     { id: 'schnell',  icon: '⚡', title: 'Schnelltraining',   sub: '10 kurze Aufgaben' },
     { id: 'diktat',   icon: '✍️', title: 'Rhythmusdiktat',    sub: 'Hören und aufschreiben' },
-    { id: 'pruefung', icon: '📝', title: 'Prüfungstraining',  sub: 'Wie im Test – Hilfe erst danach' },
+    { id: 'pruefung', icon: '📝', title: 'Prüfungstraining',  sub: 'Wie im Test – ohne Hilfe, aber nach jeder Aufgabe siehst du, ob sie stimmt' },
     { id: 'fehler',   icon: '🎯', title: 'Fehlertraining',    sub: 'Deine Fehler – jetzt richtig' }
   ];
 

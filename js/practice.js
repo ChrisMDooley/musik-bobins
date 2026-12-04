@@ -5,7 +5,7 @@
  * After answering: the answer is shown (line/space on the staff, keys on the keyboard, Ganz/Halbton) and heard.
  * Wrong → the likely misconception is explained (never just "falsch"), then try again.
  * Hilf mir → 4 graduated hints, then "Lösung ansehen". After 2 wrong tries the help is offered.
- * Prüfungstraining: no help and no feedback until the end; then "Fehler verbessern".
+ * Prüfungstraining: no help, but right/wrong after each task; then "Fehler verbessern".
  */
 (function (root) {
   'use strict';
@@ -38,6 +38,7 @@
     function show(t) {
       body.innerHTML = '';
       var started = Date.now(), compareLeft = 2, hintLevel = 0, wrongs = 0, firstErr = null, solved = false, solutionShown = false, finished = false;
+      var examMsgs = [];
       var card = h('article', { class: 'task card', 'data-gen': t.gen, 'data-skill': t.skill });
       var promptEl = h('h2', { class: 'prompt', rich: t.prompt });
       var tools = h('div', { class: 'task-tools' }, [U.readButton(function () { return t.prompt + (t.sub ? '. ' + t.sub : ''); })]);
@@ -75,11 +76,14 @@
         if (finished) return;
         var st = steps[si], inp = widget.value(), r = st.check(inp);
         if (r.incomplete) { flash(r.msg); return; }
-        if (exam) {                                   // no feedback during the exam
+        if (exam) {                                   // no help during the exam, but right/wrong after each answer (Chris, 4.12.2026)
           if (!r.ok && !firstErr) firstErr = r.err || 'other';
-          if (!r.ok) wrongs++;
-          if (si < steps.length - 1) { widget.lock(); si++; mountStep(); return; }
-          return finish(wrongs === 0, null);
+          if (!r.ok) { wrongs++; examMsgs.push(r.msg); }
+          widget.lock();
+          if (r.ok) { if (widget.markRight) widget.markRight(st.answer.correct); } else if (widget.markWrong) widget.markWrong(r);
+          if (steps.length > 1) stepEls[si].appendChild(h('p', { class: r.ok ? 'step-ok' : 'step-no', text: r.ok ? '✓ richtig' : '✗ falsch' }));
+          if (si < steps.length - 1) { si++; mountStep(); return; }
+          return finish(wrongs === 0, r);
         }
         fb.innerHTML = '';
         if (r.ok) {
@@ -138,9 +142,15 @@
                     secs: (Date.now() - started) / 1000, err: firstErr, corrected: !exam && wrongs > 0 && ok && !solutionShown };
         var out = session.done(t, res);
         results.push({ t: t, r: res, out: out });
-        if (exam) return next();
         reveal(t, ok);
-        if (ok) {
+        if (exam) {
+          var vb = h('div', { class: 'fb-box ' + (ok ? 'ok' : 'no') + ' exam-verdict' }, [h('p', { class: 'fb-main', text: ok ? '✓ Richtig!' : '✗ Leider falsch.' })]);
+          if (!ok) {
+            examMsgs.filter(function (m) { return m && !/^Das stimmt noch nicht/.test(m); }).slice(0, 1).forEach(function (m) { vb.appendChild(h('p', { class: 'fb-sub', rich: m })); });
+            if (t.solution && t.solution.length) { vb.appendChild(h('p', { class: 'fb-sub', text: 'So ist es richtig:' })); t.solution.forEach(function (l) { vb.appendChild(h('p', { class: 'sol-line', rich: l })); }); }
+          }
+          fb.appendChild(vb);
+        } else if (ok) {
           var box = h('div', { class: 'fb-box ok' }, [h('p', { class: 'fb-main', rich: (res.corrected ? '✓ Jetzt stimmt es! Gut verbessert.' : (r && r.note) || pick(PRAISE)) })]);
           if (t.solution && (res.corrected || hintLevel)) box.appendChild(h('p', { class: 'sol-line', rich: t.solution[t.solution.length - 1] }));
           if (out.streakBonus) box.appendChild(U.robinSays(app.robin('happy', 40), out.streakBonus + ' hintereinander richtig! +1 Bonus'));

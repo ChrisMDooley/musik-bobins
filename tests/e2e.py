@@ -95,8 +95,6 @@ def run_round(pg, how='right', shot=None, maxn=30):
         fbs.append((c['gen'], solve(pg, how)))
         n += 1
         if pg.locator('.next').count(): pg.click('.next')
-        else:     # exam: no feedback, the next task comes at once
-            pass
         pg.wait_for_timeout(70)
     return n, fbs
 
@@ -220,6 +218,11 @@ with sync_playwright() as p:
         elif k < 3: fill_wrong(pg)
         else: fill_right(pg)
         k += 1; pg.click('.run .check'); pg.wait_for_timeout(60)
+        if pg.locator('.exam-verdict').count():
+            vt = pg.inner_text('.exam-verdict')
+            check('exam: right/wrong right after the task', ('falsch' in vt and 'So ist es richtig' in vt) if (k <= 3 and c['type'] != 'tap') else ('Richtig' in vt or 'falsch' in vt), vt[:100])
+            if k == 1: pg.screenshot(path=OUT + '/09a_pruefung_verdict.png', full_page=True)
+            pg.click('.next'); pg.wait_for_timeout(60)
     txt = pg.inner_text('#main')
     check(re.search(r'\d+ von 17 richtig', txt), 'exam result', txt[:200])
     pg.screenshot(path=OUT + '/09_pruefung.png', full_page=True)

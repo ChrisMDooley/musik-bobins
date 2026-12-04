@@ -444,3 +444,4 @@ button, input, select { font: inherit; color: inherit; }
 .lesson-pics > .vis { width: 100%; margin: 0; }
 .ans-choice.row-opts .opt { align-items: center; }
 .staff-opt { flex-direction: row !important; }
+.step-no { margin: 8px 0 0; color: #B4412F; font-weight: 700; }
